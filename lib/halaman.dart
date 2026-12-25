@@ -1,11 +1,20 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'form_buku.dart';
 import 'data.dart';
 import 'login.dart';
 import 'riwayat.dart';
 
 Widget sampul(Buku b, double lebar) => ClipRRect(
     borderRadius: BorderRadius.circular(6),
-    child: Image.asset('assets/images/${b.gambar}.png', width: lebar, height: lebar * 1.5, fit: BoxFit.cover));
+    child: gambarSampul(b.gambar, lebar));
+
+Widget gambarSampul(String g, double lebar) => g.startsWith('data:')
+    ? Image.memory(base64Decode(g.substring(5)), width: lebar, height: lebar * 1.5, fit: BoxFit.cover, gaplessPlayback: true)
+    : Image.asset('assets/images/$g.png', width: lebar, height: lebar * 1.5, fit: BoxFit.cover);
+
+String infoPinjam(Pinjam x) =>
+    'Batas kembali ${tanggal(x.batas)}${denda(x.batas) > 0 ? ', denda Rp${denda(x.batas)}' : ''}';
 
 class Beranda extends StatefulWidget {
   const Beranda({super.key});
@@ -22,9 +31,10 @@ class _BerandaState extends State<Beranda> {
         listenable: perpus,
         builder: (context, _) {
           final daftar = perpus.buku.where((b) => tab == 1
-              ? b.batas != null && (admin || b.peminjam == pengguna)
+              ? (admin ? b.pinjaman.isNotEmpty : b.milik(pengguna) != null)
               : (kategori == 'Semua' || b.kategori == kategori) &&
                   '${b.judul} ${b.penulis}'.toLowerCase().contains(cari.toLowerCase())).toList();
+          if (!perpus.buku.any((b) => b.kategori == kategori)) kategori = 'Semua';
           return Scaffold(
             appBar: AppBar(
               title: Row(children: [
@@ -77,11 +87,12 @@ class _BerandaState extends State<Beranda> {
                         itemCount: daftar.length,
                         itemBuilder: (context, i) {
                           final b = daftar[i];
+                          final x = b.milik(pengguna);
                           return ListTile(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                             leading: sampul(b, 36),
                             title: Text(b.judul),
-                            subtitle: Text('${admin && b.batas != null ? 'Peminjam: ${b.peminjam ?? '-'}' : b.penulis}\n${b.batas == null ? 'Tersedia' : (admin || b.peminjam == pengguna) ? 'Batas kembali ${tanggal(b.batas!)}${denda(b.batas!) > 0 ? ', denda Rp${denda(b.batas!)}' : ''}' : 'Sedang dipinjam'}'),
+                            subtitle: Text('${b.penulis}\n${x != null ? infoPinjam(x) : admin && tab == 1 ? 'Dipinjam ${b.pinjaman.length} dari ${b.stok}' : b.tersedia > 0 ? 'Tersedia ${b.tersedia} dari ${b.stok}' : 'Stok habis'}'),
                             isThreeLine: true,
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Detail(b))),
                           );
@@ -90,7 +101,7 @@ class _BerandaState extends State<Beranda> {
             ]),
             floatingActionButton: tab == 0 && admin
                 ? FloatingActionButton.extended(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TambahBuku())),
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FormBuku())),
                     icon: const Icon(Icons.add),
                     label: const Text('Tambah buku'))
                 : null,
@@ -113,101 +124,77 @@ class _BerandaState extends State<Beranda> {
 class Detail extends StatelessWidget {
   const Detail(this.b, {super.key});
   final Buku b;
+
+  Future<bool> tanya(BuildContext context, String judul, String aksi) async =>
+      await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(title: Text(judul), actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+                TextButton(onPressed: () => Navigator.pop(c, true), child: Text(aksi)),
+              ])) ??
+      false;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: perpus,
-        builder: (context, _) => Scaffold(
-          appBar: AppBar(actions: [
-            if (admin && b.batas == null)
-              IconButton(
-                tooltip: 'Hapus buku',
-                icon: const Icon(Icons.delete),
-                onPressed: () async {
-                  final ya = await showDialog<bool>(
-                      context: context,
-                      builder: (c) => AlertDialog(title: Text('Hapus ${b.judul}?'), actions: [
-                            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
-                            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Hapus')),
-                          ]));
-                  if (ya == true && context.mounted) {
-                    Navigator.pop(context);
-                    perpus.hapus(b);
-                  }
-                },
-              ),
-          ]),
-          body: ListView(padding: const EdgeInsets.all(24), children: [
-            Center(child: sampul(b, 180)),
-            const SizedBox(height: 20),
-            Text(b.judul, style: Theme.of(context).textTheme.headlineSmall),
-            Text('${b.penulis}, ${b.kategori}'),
-            const SizedBox(height: 12),
-            Text(b.sinopsis),
-            if (b.batas != null && (admin || b.peminjam == pengguna) && denda(b.batas!) > 0)
-              Text('Terlambat. Denda Rp${denda(b.batas!)}',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            if (admin && b.batas != null)
-              Text('Peminjam: ${b.peminjam ?? '-'}, batas ${tanggal(b.batas!)}'),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: admin
-                  ? (b.batas == null ? null : () => perpus.kembalikan(b))
-                  : (b.batas == null ? () => perpus.pinjam(b) : null),
-              child: Text(b.batas == null
-                  ? (admin ? 'Tersedia' : 'Pinjam 7 hari')
-                  : admin
-                      ? (denda(b.batas!) > 0 ? 'Terima denda dan buku' : 'Terima pengembalian')
-                      : b.peminjam == pengguna
-                          ? 'Kembalikan lewat admin'
-                          : 'Sedang dipinjam'),
-            ),
-          ]),
-        ),
-      );
-}
-
-class TambahBuku extends StatefulWidget {
-  const TambahBuku({super.key});
-  @override
-  State<TambahBuku> createState() => _TambahBukuState();
-}
-
-class _TambahBukuState extends State<TambahBuku> {
-  final form = GlobalKey<FormState>();
-  final isian = List.generate(4, (_) => TextEditingController());
-  @override
-  void dispose() {
-    for (final c in isian) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Tambah buku')),
-        body: Form(
-          key: form,
-          child: ListView(padding: const EdgeInsets.all(16), children: [
-            for (final (i, label) in ['Judul', 'Penulis', 'Kategori', 'Sinopsis'].indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: TextFormField(
-                  controller: isian[i],
-                  decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
-                  validator: (v) => (v ?? '').trim().isEmpty ? '$label wajib diisi' : null,
+        builder: (context, _) {
+          final x = b.milik(pengguna);
+          return Scaffold(
+            appBar: AppBar(actions: [
+              if (admin)
+                IconButton(
+                  tooltip: 'Edit buku',
+                  icon: const Icon(Icons.edit),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FormBuku(buku: b))),
                 ),
-              ),
-            FilledButton(
-              onPressed: () {
-                if (!form.currentState!.validate()) return;
-                final t = isian.map((c) => c.text.trim()).toList();
-                perpus.tambah(Buku(t[0], t[1], t[2], t[3], 'logo'));
-                Navigator.pop(context);
-              },
-              child: const Text('Simpan buku'),
-            ),
-          ]),
-        ),
+              if (admin && b.pinjaman.isEmpty)
+                IconButton(
+                  tooltip: 'Hapus buku',
+                  icon: const Icon(Icons.delete),
+                  onPressed: () async {
+                    if (await tanya(context, 'Hapus ${b.judul}?', 'Hapus') && context.mounted) {
+                      Navigator.pop(context);
+                      perpus.hapus(b);
+                    }
+                  },
+                ),
+            ]),
+            body: ListView(padding: const EdgeInsets.all(24), children: [
+              Center(child: sampul(b, 180)),
+              const SizedBox(height: 20),
+              Text(b.judul, style: Theme.of(context).textTheme.headlineSmall),
+              Text('${b.penulis}, ${b.kategori}'),
+              Text('Tersedia ${b.tersedia} dari ${b.stok} eksemplar'),
+              const SizedBox(height: 12),
+              Text(b.sinopsis),
+              const SizedBox(height: 24),
+              if (admin)
+                for (final p in b.pinjaman)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(p.peminjam),
+                    subtitle: Text(infoPinjam(p)),
+                    trailing: FilledButton(
+                      onPressed: () async {
+                        final aksi = denda(p.batas) > 0 ? 'Terima denda dan buku' : 'Terima';
+                        if (await tanya(context, 'Terima pengembalian dari ${p.peminjam}?', aksi)) {
+                          perpus.kembalikan(b, p);
+                        }
+                      },
+                      child: const Text('Kembali'),
+                    ),
+                  )
+              else ...[
+                if (x != null) Text(infoPinjam(x)),
+                FilledButton(
+                  onPressed: x == null && b.tersedia > 0 ? () => perpus.pinjam(b) : null,
+                  child: Text(x != null
+                      ? 'Kembalikan lewat admin'
+                      : b.tersedia > 0 ? 'Pinjam 7 hari' : 'Stok habis'),
+                ),
+              ],
+            ]),
+          );
+        },
       );
 }

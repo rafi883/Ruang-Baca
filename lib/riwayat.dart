@@ -7,19 +7,22 @@ class Riwayat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String tgl(String s) => tanggal(DateTime.parse(s));
-    final dipinjam = perpus.buku.where((b) => b.batas != null).toList();
+    final dipinjam = [
+      for (final b in perpus.buku)
+        for (final x in b.pinjaman) (b, x)
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('Riwayat peminjaman')),
       body: dipinjam.isEmpty && perpus.riwayat.isEmpty
           ? const Center(child: Text('Belum ada riwayat peminjaman'))
           : ListView(children: [
-              for (final b in dipinjam)
+              for (final (b, x) in dipinjam)
                 ListTile(
                   leading: const Icon(Icons.schedule),
                   title: Text(b.judul),
-                  subtitle: Text('Peminjam: ${b.peminjam ?? '-'}\n'
-                      'Dipinjam ${tanggal(b.batas!.subtract(const Duration(days: 7)))}, belum kembali'
-                      '${denda(b.batas!) > 0 ? ', denda Rp${denda(b.batas!)}' : ''}'),
+                  subtitle: Text('Peminjam: ${x.peminjam}\n'
+                      'Dipinjam ${tanggal(x.batas.subtract(const Duration(days: 7)))}, belum kembali'
+                      '${denda(x.batas) > 0 ? ', denda Rp${denda(x.batas)}' : ''}'),
                 ),
               for (final r in perpus.riwayat)
                 ListTile(
