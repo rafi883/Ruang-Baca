@@ -68,5 +68,7 @@
 	</array>
 		<key>NSPhotoLibraryUsageDescription</key>
 	<string>Untuk memilih sampul buku</string>
+		<key>NSCameraUsageDescription</key>
+	<string>Untuk memindai QR buku</string>
 </dict>
 </plist>

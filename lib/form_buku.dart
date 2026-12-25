@@ -54,7 +54,8 @@ class _FormBukuState extends State<FormBuku> {
     final t = isian.map((c) => c.text.trim()).toList();
     final b = widget.buku;
     if (b == null) {
-      perpus.tambah(Buku(t[0], t[1], t[2], t[3], gambar, stok: int.parse(t[4])));
+      perpus.tambah(Buku(t[0], t[1], t[2], t[3], gambar,
+          stok: int.parse(t[4]), id: '${DateTime.now().microsecondsSinceEpoch}'));
     } else {
       b
         ..judul = t[0]

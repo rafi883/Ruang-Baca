@@ -10,8 +10,12 @@ class Pinjam {
 
 class Buku {
   Buku(this.judul, this.penulis, this.kategori, this.sinopsis, this.gambar,
-      {this.stok = 1, List<Pinjam>? pinjaman})
-      : pinjaman = pinjaman ?? [];
+      {this.stok = 1, List<Pinjam>? pinjaman, String? id, List<String>? antrean})
+      : pinjaman = pinjaman ?? [],
+        antrean = antrean ?? [],
+        id = id ?? judul;
+  final String id; // dipakai pada kode QR
+  final List<String> antrean;
   String judul, penulis, kategori, sinopsis;
   String gambar; // nama aset, atau 'data:<base64>' untuk sampul unggahan
   int stok; // jumlah seluruh eksemplar
@@ -25,12 +29,20 @@ class Buku {
     return null;
   }
 
+  // eksemplar yang tersedia diutamakan untuk antrean terdepan
+  bool bisaPinjam(String nama) {
+    if (milik(nama) != null) return false;
+    final posisi = antrean.indexOf(nama);
+    return posisi < 0 ? tersedia > antrean.length : posisi < tersedia;
+  }
+
   Map<String, dynamic> toJson() => {
+        'i': id, 'a': antrean,
         'j': judul, 'p': penulis, 'k': kategori, 's': sinopsis, 'g': gambar, 'n': stok,
         'l': [for (final x in pinjaman) {'m': x.peminjam, 'b': x.batas.toIso8601String()}],
       };
   factory Buku.fromJson(Map<String, dynamic> m) => Buku(
-          m['j'], m['p'], m['k'], m['s'], m['g'], stok: m['n'] ?? 1, pinjaman: [
+          m['j'], m['p'], m['k'], m['s'], m['g'], stok: m['n'] ?? 1, id: m['i'], antrean: List<String>.from(m['a'] ?? []), pinjaman: [
         for (final x in (m['l'] ?? []) as List) Pinjam(x['m'], DateTime.parse(x['b'])),
         // data versi lama: satu peminjam per buku
         if (m['l'] == null && m['b'] != null) Pinjam(m['m'] ?? '-', DateTime.parse(m['b'])),
@@ -68,7 +80,8 @@ class Perpustakaan extends ChangeNotifier {
   }
 
   void pinjam(Buku b) {
-    if (admin || b.tersedia <= 0 || b.milik(pengguna) != null) return;
+    if (admin || !b.bisaPinjam(pengguna)) return;
+    b.antrean.remove(pengguna);
     b.pinjaman.add(Pinjam(pengguna, DateTime.now().add(const Duration(days: 7))));
     _simpan();
   }
@@ -85,6 +98,14 @@ class Perpustakaan extends ChangeNotifier {
     });
     _simpan();
   }
+
+  void antre(Buku b) {
+    if (admin || b.milik(pengguna) != null || b.antrean.contains(pengguna)) return;
+    b.antrean.add(pengguna);
+    _simpan();
+  }
+
+  void batalAntre(Buku b) { if (b.antrean.remove(pengguna)) _simpan(); }
 
   void tambah(Buku b) { buku.add(b); _simpan(); }
   void ubah() { _simpan(); }

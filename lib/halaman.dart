@@ -4,6 +4,7 @@ import 'form_buku.dart';
 import 'data.dart';
 import 'login.dart';
 import 'riwayat.dart';
+import 'qr.dart';
 
 Widget sampul(Buku b, double lebar) => ClipRRect(
     borderRadius: BorderRadius.circular(6),
@@ -43,6 +44,11 @@ class _BerandaState extends State<Beranda> {
                 Text(tab == 0 ? (admin ? 'Admin Ruang Baca' : 'Ruang Baca') : (admin ? 'Data peminjaman' : 'Pinjaman saya')),
               ]),
               actions: [
+                IconButton(
+                  tooltip: 'Scan QR buku',
+                  icon: const Icon(Icons.qr_code_scanner),
+                  onPressed: () => pindai(context),
+                ),
                 if (admin)
                   IconButton(
                     tooltip: 'Riwayat peminjaman',
@@ -53,6 +59,7 @@ class _BerandaState extends State<Beranda> {
               ],
             ),
             body: Column(children: [
+              if (!admin) const Pengingat(),
               if (tab == 0) ...[
                 Padding(
                   padding: const EdgeInsets.all(12),
@@ -143,6 +150,12 @@ class Detail extends StatelessWidget {
             appBar: AppBar(actions: [
               if (admin)
                 IconButton(
+                  tooltip: 'Tampilkan QR',
+                  icon: const Icon(Icons.qr_code),
+                  onPressed: () => tampilkanQr(context, b),
+                ),
+              if (admin)
+                IconButton(
                   tooltip: 'Edit buku',
                   icon: const Icon(Icons.edit),
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FormBuku(buku: b))),
@@ -165,6 +178,8 @@ class Detail extends StatelessWidget {
               Text(b.judul, style: Theme.of(context).textTheme.headlineSmall),
               Text('${b.penulis}, ${b.kategori}'),
               Text('Tersedia ${b.tersedia} dari ${b.stok} eksemplar'),
+              if (b.antrean.isNotEmpty)
+                Text(admin ? 'Antrean: ${b.antrean.join(', ')}' : '${b.antrean.length} orang mengantre'),
               const SizedBox(height: 12),
               Text(b.sinopsis),
               const SizedBox(height: 24),
@@ -186,12 +201,15 @@ class Detail extends StatelessWidget {
                   )
               else ...[
                 if (x != null) Text(infoPinjam(x)),
-                FilledButton(
-                  onPressed: x == null && b.tersedia > 0 ? () => perpus.pinjam(b) : null,
-                  child: Text(x != null
-                      ? 'Kembalikan lewat admin'
-                      : b.tersedia > 0 ? 'Pinjam 7 hari' : 'Stok habis'),
-                ),
+                if (x != null)
+                  const FilledButton(onPressed: null, child: Text('Kembalikan lewat admin'))
+                else if (b.bisaPinjam(pengguna))
+                  FilledButton(onPressed: () => perpus.pinjam(b), child: const Text('Pinjam 7 hari'))
+                else if (b.antrean.contains(pengguna)) ...[
+                  Text('Anda antrean ke-${b.antrean.indexOf(pengguna) + 1}'),
+                  OutlinedButton(onPressed: () => perpus.batalAntre(b), child: const Text('Batal antre')),
+                ] else
+                  FilledButton(onPressed: () => perpus.antre(b), child: const Text('Masuk antrean')),
               ],
             ]),
           );
