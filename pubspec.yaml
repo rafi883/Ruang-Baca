@@ -1,0 +1,23 @@
+name: perpustakaan
+description: Aplikasi perpustakaan mobile
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.0
+  crypto: ^3.0.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.0
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/images/logo.png
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
