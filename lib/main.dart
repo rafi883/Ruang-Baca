@@ -4,6 +4,7 @@ import 'login.dart';
 import 'data.dart';
 import 'halaman.dart';
 import 'tema.dart';
+import 'animasi.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,9 +24,12 @@ class MyApp extends StatelessWidget {
         builder: (context, mode, _) => MaterialApp(
           title: 'Ruang Baca',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(colorSchemeSeed: const Color(0xFF14532D), useMaterial3: true),
+          theme: ThemeData(
+              colorSchemeSeed: const Color(0xFF14532D), useMaterial3: true, pageTransitionsTheme: transisiHalaman),
           darkTheme: ThemeData(
-              colorSchemeSeed: const Color(0xFF14532D), brightness: Brightness.dark, useMaterial3: true),
+              colorSchemeSeed: const Color(0xFF14532D), brightness: Brightness.dark,
+              useMaterial3: true,
+              pageTransitionsTheme: transisiHalaman),
           themeMode: mode,
           home: sudahMasuk ? const Beranda() : const Login(),
         ),

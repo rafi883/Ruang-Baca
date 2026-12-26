@@ -5,6 +5,7 @@ import 'data.dart';
 import 'riwayat.dart';
 import 'qr.dart';
 import 'profil.dart';
+import 'animasi.dart';
 
 Widget sampul(Buku b, double lebar) => ClipRRect(
     borderRadius: BorderRadius.circular(6),
@@ -99,7 +100,8 @@ class _BerandaState extends State<Beranda> {
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 190, mainAxisExtent: 310, mainAxisSpacing: 8, crossAxisSpacing: 8),
                         itemCount: daftar.length,
-                        itemBuilder: (context, i) => KartuBuku(daftar[i]),
+                        itemBuilder: (context, i) =>
+                            Muncul(key: ObjectKey(daftar[i]), urutan: i, child: KartuBuku(daftar[i])),
                       ),
               ),
             ]),
@@ -141,7 +143,7 @@ class KartuBuku extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Column(children: [
-            sampul(b, 120),
+            Hero(tag: b, child: sampul(b, 120)),
             const SizedBox(height: 6),
             Text(b.judul, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(b.penulis, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -210,7 +212,7 @@ class Detail extends StatelessWidget {
                 ),
             ]),
             body: ListView(padding: const EdgeInsets.all(24), children: [
-              Center(child: sampul(b, 180)),
+              Center(child: Hero(tag: b, child: sampul(b, 180))),
               const SizedBox(height: 20),
               Text(b.judul, style: Theme.of(context).textTheme.headlineSmall),
               Text('${b.penulis}, ${b.kategori}'),
