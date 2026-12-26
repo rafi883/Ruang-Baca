@@ -211,17 +211,30 @@ class Detail extends StatelessWidget {
                   },
                 ),
             ]),
-            body: ListView(padding: const EdgeInsets.all(24), children: [
-              Center(child: Hero(tag: b, child: sampul(b, 180))),
-              const SizedBox(height: 20),
-              Text(b.judul, style: Theme.of(context).textTheme.headlineSmall),
-              Text('${b.penulis}, ${b.kategori}'),
-              Text('Tersedia ${b.tersedia} dari ${b.stok} eksemplar'),
-              if (b.antrean.isNotEmpty)
-                Text(admin ? 'Antrean: ${b.antrean.join(', ')}' : '${b.antrean.length} orang mengantre'),
-              const SizedBox(height: 12),
-              Text(b.sinopsis),
-              const SizedBox(height: 24),
+            body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+              Container(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: Hero(tag: b, child: sampul(b, 220))),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(b.judul, style: Theme.of(context).textTheme.headlineSmall),
+                  Text(b.penulis, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    Chip(avatar: const Icon(Icons.category, size: 18), label: Text(b.kategori)),
+                    Chip(
+                        avatar: const Icon(Icons.inventory_2, size: 18),
+                        label: Text('Tersedia ${b.tersedia} dari ${b.stok}')),
+                    if (b.antrean.isNotEmpty)
+                      Chip(avatar: const Icon(Icons.people, size: 18), label: Text('${b.antrean.length} mengantre')),
+                  ]),
+                  if (admin && b.antrean.isNotEmpty) Text('Antrean: ${b.antrean.join(', ')}'),
+                  const SizedBox(height: 16),
+                  Text(b.sinopsis),
+                  const SizedBox(height: 16),
               if (admin)
                 for (final p in b.pinjaman)
                   ListTile(
@@ -238,8 +251,16 @@ class Detail extends StatelessWidget {
                       child: const Text('Kembali'),
                     ),
                   )
-              else ...[
-                if (x != null) Text(infoPinjam(x)),
+                ]),
+              ),
+            ]),
+            bottomNavigationBar: admin
+                ? null
+                : SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        if (x != null) Text(infoPinjam(x), textAlign: TextAlign.center),
                 if (x != null)
                   const FilledButton(onPressed: null, child: Text('Kembalikan lewat admin'))
                 else if (b.bisaPinjam(pengguna))
@@ -249,9 +270,10 @@ class Detail extends StatelessWidget {
                   OutlinedButton(onPressed: () => perpus.batalAntre(b), child: const Text('Batal antre')),
                 ] else
                   FilledButton(onPressed: () => perpus.antre(b), child: const Text('Masuk antrean')),
-              ],
-            ]),
+                      ]),
+                    ),
+                  ),
           );
         },
       );
-}
+} 

@@ -59,15 +59,33 @@ class _LoginState extends State<Login> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Form(
-                key: form,
-                child: Column(children: [
-                  Image.asset('assets/images/logo.png', width: 110),
-                  const SizedBox(height: 16),
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF14532D), Color(0xFF4D9A6A)])),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      child: Image.asset('assets/images/logo.png', width: 130),
+                    ),
+                    const SizedBox(height: 24),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Form(
+                          key: form,
+                          child: Column(children: [
                   Text(daftar ? 'Daftar akun' : 'Masuk ke Ruang Baca',
                       style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 24),
@@ -100,7 +118,12 @@ class _LoginState extends State<Login> {
                     onPressed: () => setState(() => daftar = !daftar),
                     child: Text(daftar ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'),
                   ),
-                ]),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
               ),
             ),
           ),
