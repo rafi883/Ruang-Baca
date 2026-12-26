@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'form_buku.dart';
 import 'data.dart';
-import 'login.dart';
 import 'riwayat.dart';
 import 'qr.dart';
+import 'profil.dart';
 
 Widget sampul(Buku b, double lebar) => ClipRRect(
     borderRadius: BorderRadius.circular(6),
@@ -55,7 +55,11 @@ class _BerandaState extends State<Beranda> {
                     icon: const Icon(Icons.history),
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Riwayat())),
                   ),
-                IconButton(tooltip: 'Keluar', icon: const Icon(Icons.logout), onPressed: () => keluar(context)),
+                IconButton(
+                  tooltip: 'Profil',
+                  icon: const Icon(Icons.account_circle),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Profil())),
+                ),
               ],
             ),
             body: Column(children: [
@@ -90,20 +94,13 @@ class _BerandaState extends State<Beranda> {
               Expanded(
                 child: daftar.isEmpty
                     ? Center(child: Text(tab == 0 ? 'Buku tidak ditemukan' : admin ? 'Belum ada anggota yang meminjam' : 'Belum ada pinjaman. Pilih buku di Beranda.'))
-                    : ListView.builder(
+                    : GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 190, mainAxisExtent: 310, mainAxisSpacing: 8, crossAxisSpacing: 8),
                         itemCount: daftar.length,
-                        itemBuilder: (context, i) {
-                          final b = daftar[i];
-                          final x = b.milik(pengguna);
-                          return ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                            leading: sampul(b, 36),
-                            title: Text(b.judul),
-                            subtitle: Text('${b.penulis}\n${x != null ? infoPinjam(x) : admin && tab == 1 ? 'Dipinjam ${b.pinjaman.length} dari ${b.stok}' : b.tersedia > 0 ? 'Tersedia ${b.tersedia} dari ${b.stok}' : 'Stok habis'}'),
-                            isThreeLine: true,
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Detail(b))),
-                          );
-                        }),
+                        itemBuilder: (context, i) => KartuBuku(daftar[i]),
+                      ),
               ),
             ]),
             floatingActionButton: tab == 0 && admin
@@ -126,6 +123,46 @@ class _BerandaState extends State<Beranda> {
           );
         },
       );
+}
+
+class KartuBuku extends StatelessWidget {
+  const KartuBuku(this.b, {super.key});
+  final Buku b;
+
+  @override
+  Widget build(BuildContext context) {
+    final x = b.milik(pengguna);
+    final ada = b.tersedia > 0;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Detail(b))),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(children: [
+            sampul(b, 120),
+            const SizedBox(height: 6),
+            Text(b.judul, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(b.penulis, maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                  color: ada ? Colors.green.shade700 : Colors.red.shade700,
+                  borderRadius: BorderRadius.circular(12)),
+              child: Text(ada ? 'Tersedia ${b.tersedia}/${b.stok}' : 'Dipinjam',
+                  style: const TextStyle(color: Colors.white, fontSize: 12)),
+            ),
+            if (x != null)
+              Flexible(
+                  child: Text(infoPinjam(x),
+                      maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11))),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 class Detail extends StatelessWidget {
