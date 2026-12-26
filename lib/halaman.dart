@@ -40,11 +40,18 @@ class _BerandaState extends State<Beranda> {
           if (!perpus.buku.any((b) => b.kategori == kategori)) kategori = 'Semua';
           return Scaffold(
             appBar: AppBar(
-              title: Row(children: [
-                Image.asset('assets/images/logo.png', width: 32),
-                const SizedBox(width: 12),
-                Text(tab == 0 ? (admin ? 'Admin Ruang Baca' : 'Ruang Baca') : (admin ? 'Data peminjaman' : 'Pinjaman saya')),
-              ]),
+            title: Row(children: [
+  Image.asset('assets/images/logo.png', width: 32),
+  const SizedBox(width: 12),
+  Flexible(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(tab == 0
+          ? (admin ? 'Admin Ruang Baca' : 'Ruang Baca')
+          : (admin ? 'Data peminjaman' : 'Pinjaman saya')),
+    ),
+  ),
+]),
               actions: [
                 IconButton(
                   tooltip: 'Scan QR buku',
