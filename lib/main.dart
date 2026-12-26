@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'login.dart';
 import 'data.dart';
@@ -25,9 +26,13 @@ class MyApp extends StatelessWidget {
           title: 'Ruang Baca',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
-              colorSchemeSeed: const Color(0xFF14532D), useMaterial3: true, pageTransitionsTheme: transisiHalaman),
+              colorSchemeSeed: const Color(0xFF14532D),
+              useMaterial3: true,
+              textTheme: GoogleFonts.poppinsTextTheme(),
+              pageTransitionsTheme: transisiHalaman),
           darkTheme: ThemeData(
               colorSchemeSeed: const Color(0xFF14532D), brightness: Brightness.dark,
+              textTheme: GoogleFonts.poppinsTextTheme(ThemeData.dark().textTheme),
               useMaterial3: true,
               pageTransitionsTheme: transisiHalaman),
           themeMode: mode,

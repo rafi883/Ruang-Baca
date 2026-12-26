@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'data.dart';
 import 'halaman.dart';
+import 'umpan.dart';
 
 class FormBuku extends StatefulWidget {
   const FormBuku({super.key, this.buku});
@@ -66,6 +67,7 @@ class _FormBukuState extends State<FormBuku> {
         ..gambar = gambar;
       perpus.ubah();
     }
+    notif(context, 'Buku disimpan');
     Navigator.pop(context);
   }
 

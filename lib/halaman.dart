@@ -6,6 +6,7 @@ import 'riwayat.dart';
 import 'qr.dart';
 import 'profil.dart';
 import 'animasi.dart';
+import 'umpan.dart';
 
 Widget sampul(Buku b, double lebar) => ClipRRect(
     borderRadius: BorderRadius.circular(6),
@@ -94,11 +95,12 @@ class _BerandaState extends State<Beranda> {
               ],
               Expanded(
                 child: daftar.isEmpty
-                    ? Center(child: Text(tab == 0 ? 'Buku tidak ditemukan' : admin ? 'Belum ada anggota yang meminjam' : 'Belum ada pinjaman. Pilih buku di Beranda.'))
+                    ? Kosong(tab == 0 ? Icons.search_off : Icons.menu_book,
+                        tab == 0 ? 'Buku tidak ditemukan' : admin ? 'Belum ada anggota yang meminjam' : 'Belum ada pinjaman. Pilih buku di Beranda.')
                     : GridView.builder(
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 190, mainAxisExtent: 310, mainAxisSpacing: 8, crossAxisSpacing: 8),
+                            maxCrossAxisExtent: 190, mainAxisExtent: 320, mainAxisSpacing: 8, crossAxisSpacing: 8),
                         itemCount: daftar.length,
                         itemBuilder: (context, i) =>
                             Muncul(key: ObjectKey(daftar[i]), urutan: i, child: KartuBuku(daftar[i])),
@@ -246,6 +248,7 @@ class Detail extends StatelessWidget {
                         final aksi = denda(p.batas) > 0 ? 'Terima denda dan buku' : 'Terima';
                         if (await tanya(context, 'Terima pengembalian dari ${p.peminjam}?', aksi)) {
                           perpus.kembalikan(b, p);
+                          if (context.mounted) notif(context, 'Pengembalian diterima');
                         }
                       },
                       child: const Text('Kembali'),
@@ -264,16 +267,25 @@ class Detail extends StatelessWidget {
                 if (x != null)
                   const FilledButton(onPressed: null, child: Text('Kembalikan lewat admin'))
                 else if (b.bisaPinjam(pengguna))
-                  FilledButton(onPressed: () => perpus.pinjam(b), child: const Text('Pinjam 7 hari'))
+                  FilledButton(onPressed: () {
+                    perpus.pinjam(b);
+                    notif(context, 'Buku dipinjam, kembalikan dalam 7 hari');
+                  }, child: const Text('Pinjam 7 hari'))
                 else if (b.antrean.contains(pengguna)) ...[
                   Text('Anda antrean ke-${b.antrean.indexOf(pengguna) + 1}'),
-                  OutlinedButton(onPressed: () => perpus.batalAntre(b), child: const Text('Batal antre')),
+                  OutlinedButton(onPressed: () {
+                    perpus.batalAntre(b);
+                    notif(context, 'Antrean dibatalkan');
+                  }, child: const Text('Batal antre')),
                 ] else
-                  FilledButton(onPressed: () => perpus.antre(b), child: const Text('Masuk antrean')),
+                  FilledButton(onPressed: () {
+                    perpus.antre(b);
+                    notif(context, 'Anda masuk antrean');
+                  }, child: const Text('Masuk antrean')),
                       ]),
                     ),
                   ),
           );
         },
       );
-} 
+}
