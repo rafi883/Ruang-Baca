@@ -79,11 +79,20 @@ class Perpustakaan extends ChangeNotifier {
     await p.setString('buku', jsonEncode(buku.map((b) => b.toJson()).toList()));
   }
 
-  void pinjam(Buku b) {
-    if (admin || !b.bisaPinjam(pengguna)) return;
+  static const maksPinjam = 3;
+
+  /// Mengembalikan alasan jika ditolak, atau null jika berhasil.
+  String? pinjam(Buku b) {
+    if (admin || !b.bisaPinjam(pengguna)) return 'Buku tidak bisa dipinjam';
+    final milikSaya = [for (final k in buku) if (k.milik(pengguna) != null) k.milik(pengguna)!];
+    if (milikSaya.any((x) => denda(x.batas) > 0)) {
+      return 'Kembalikan dulu buku yang terlambat';
+    }
+    if (milikSaya.length >= maksPinjam) return 'Maksimal $maksPinjam buku sekaligus';
     b.antrean.remove(pengguna);
     b.pinjaman.add(Pinjam(pengguna, DateTime.now().add(const Duration(days: 7))));
     _simpan();
+    return null;
   }
 
   void kembalikan(Buku b, Pinjam x) {
